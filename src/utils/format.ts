@@ -135,9 +135,13 @@ export function formatNetAssets(netAssetsMillion: number | null | undefined): st
 
 export function formatVolume(volume: number | null | undefined): string {
   if (volume === null || volume === undefined || !Number.isFinite(volume)) return '—';
-  if (volume >= 1_000_000_000) return `${(volume / 1_000_000_000).toFixed(2)}B`;
-  if (volume >= 1_000_000) return `${(volume / 1_000_000).toFixed(2)}M`;
-  if (volume >= 1_000) return `${(volume / 1_000).toFixed(1)}K`;
+  if (volume >= 100_000_000) return `${(volume / 100_000_000).toFixed(2)}億`;
+  if (volume >= 10_000) {
+    return `${(volume / 10_000).toLocaleString('ja-JP', {
+      maximumFractionDigits: volume >= 1_000_000 ? 0 : 1,
+    })}万`;
+  }
+  if (volume >= 1_000) return `${(volume / 1_000).toFixed(1)}千`;
   return volume.toLocaleString('ja-JP');
 }
 

@@ -25,6 +25,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Star,
   Trash2,
   TrendingUp,
@@ -44,6 +45,11 @@ import {
   type BreakdownItem,
 } from './components/AllocationChart';
 import { HoldingModal } from './components/HoldingModal';
+import {
+  DEFAULT_WATCHLIST_GROUP,
+  parseWatchlistGroups,
+  WatchlistGroupModal,
+} from './components/WatchlistGroupModal';
 import { PriceChart } from './components/PriceChart';
 import { Sparkline } from './components/Sparkline';
 import type {
@@ -113,6 +119,14 @@ function getCategoryOrder(cat: HoldingCategory): number {
   return 2;
 }
 
+const JAPANESE_CHAR_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/;
+
+function resolveDisplayName(itemName: string, quoteName: string | undefined, symbol: string): string {
+  if (itemName && JAPANESE_CHAR_RE.test(itemName)) return itemName;
+  if (quoteName && JAPANESE_CHAR_RE.test(quoteName)) return quoteName;
+  return itemName || quoteName || symbol;
+}
+
 const FEATURED_FUNDS: { symbol: string; name: string; currency: CurrencyCode; assetType: AssetType }[] = [
   { symbol: '0331418A', name: 'eMAXIS Slim オール・カントリー', currency: 'JPY', assetType: 'fund' },
   { symbol: '03311187', name: 'eMAXIS Slim 米国株式(S&P500)', currency: 'JPY', assetType: 'fund' },
@@ -126,9 +140,9 @@ const FEATURED_STOCKS: { symbol: string; name: string; currency: CurrencyCode; a
   { symbol: '6758.T', name: 'ソニーグループ', currency: 'JPY', assetType: 'stock' },
   { symbol: '8306.T', name: '三菱UFJ', currency: 'JPY', assetType: 'stock' },
   { symbol: '7974.T', name: '任天堂', currency: 'JPY', assetType: 'stock' },
-  { symbol: 'AAPL', name: 'Apple', currency: 'USD', assetType: 'stock' },
-  { symbol: 'NVDA', name: 'NVIDIA', currency: 'USD', assetType: 'stock' },
-  { symbol: 'VOO', name: 'S&P 500 ETF (VOO)', currency: 'USD', assetType: 'stock' },
+  { symbol: 'AAPL', name: 'アップル', currency: 'USD', assetType: 'stock' },
+  { symbol: 'NVDA', name: 'エヌビディア', currency: 'USD', assetType: 'stock' },
+  { symbol: 'VOO', name: 'バンガード・S&P500 ETF', currency: 'USD', assetType: 'stock' },
 ];
 
 export default function App() {
@@ -153,11 +167,13 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
-  const [displayCurrency, setDisplayCurrency] = useState<CurrencyCode>('JPY');
+  const displayCurrency: CurrencyCode = 'JPY';
 
   // Firestore synced state
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [watchlistGroupFilter, setWatchlistGroupFilter] = useState<string>('ALL');
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [savingHolding, setSavingHolding] = useState(false);
 
   // Market & live quotes state
@@ -487,6 +503,17 @@ export default function App() {
     }
   };
 
+  const handleSaveWatchlistGroups = async (updates: { id: string; group: string }[]) => {
+    if (!user) return;
+    await Promise.all(
+      updates.map((u) =>
+        updateDoc(doc(db, 'watchlist', u.id), { memo: u.group }).catch((err) =>
+          handleFirestoreError(err, OperationType.UPDATE, `watchlist/${u.id}`)
+        )
+      )
+    );
+  };
+
   const handleToggleWatchlist = async (item: {
     symbol: string;
     name: string;
@@ -661,17 +688,38 @@ export default function App() {
     }).filter((g) => g.rows.length > 0);
   }, [visibleHoldings]);
 
-  const groupedWatchlist = useMemo(() => {
-    return HOLDING_CATEGORIES.map((cat) => {
-      const items = watchlist
-        .filter((w) => getHoldingCategory(w) === cat.key)
-        .sort((a, b) => a.symbol.localeCompare(b.symbol));
-      return {
-        ...cat,
-        items,
-      };
-    }).filter((g) => g.items.length > 0);
+  const watchlistGroups = useMemo(() => {
+    const names = new Set<string>();
+    watchlist.forEach((w) => {
+      parseWatchlistGroups(w.memo).forEach((g) => names.add(g));
+    });
+    return Array.from(names).sort((a, b) => {
+      if (a === DEFAULT_WATCHLIST_GROUP) return 1;
+      if (b === DEFAULT_WATCHLIST_GROUP) return -1;
+      return a.localeCompare(b, 'ja');
+    });
   }, [watchlist]);
+
+  const effectiveWatchlistGroupFilter =
+    watchlistGroupFilter !== 'ALL' && !watchlistGroups.includes(watchlistGroupFilter)
+      ? 'ALL'
+      : watchlistGroupFilter;
+
+  const groupedWatchlist = useMemo(() => {
+    const targetGroups =
+      effectiveWatchlistGroupFilter === 'ALL'
+        ? watchlistGroups
+        : [effectiveWatchlistGroupFilter];
+    return targetGroups
+      .map((label) => ({
+        key: label,
+        label,
+        items: watchlist
+          .filter((w) => parseWatchlistGroups(w.memo).includes(label))
+          .sort((a, b) => a.symbol.localeCompare(b.symbol)),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [watchlist, watchlistGroups, effectiveWatchlistGroupFilter]);
 
   const allocationSlices: AllocationSlice[] = useMemo(
     () =>
@@ -827,23 +875,6 @@ export default function App() {
           </div>
 
           <div className="header-controls">
-            <div className="currency-switch" role="group" aria-label="表示通貨">
-              <button
-                type="button"
-                className={`currency-btn ${displayCurrency === 'JPY' ? 'active' : ''}`}
-                onClick={() => setDisplayCurrency('JPY')}
-              >
-                ¥ 円
-              </button>
-              <button
-                type="button"
-                className={`currency-btn ${displayCurrency === 'USD' ? 'active' : ''}`}
-                onClick={() => setDisplayCurrency('USD')}
-              >
-                $ ドル
-              </button>
-            </div>
-
             <button
               type="button"
               className="icon-btn"
@@ -903,9 +934,10 @@ export default function App() {
         <div className="market-strip-inner">
           {(market?.items || [
             { symbol: '^N225', label: '日経平均', unit: '円', price: null, change: 0, changePercent: 0 },
-            { symbol: '^GSPC', label: 'S&P 500', unit: 'pt', price: null, change: 0, changePercent: 0 },
-            { symbol: '^IXIC', label: 'NASDAQ', unit: 'pt', price: null, change: 0, changePercent: 0 },
+            { symbol: '998405.T', label: 'TOPIX', unit: 'pt', price: null, change: 0, changePercent: 0 },
             { symbol: 'USDJPY=X', label: '米ドル/円', unit: '円', price: null, change: 0, changePercent: 0 },
+            { symbol: '^IXIC', label: 'NASDAQ', unit: 'pt', price: null, change: 0, changePercent: 0 },
+            { symbol: '^GSPC', label: 'S&P 500', unit: 'pt', price: null, change: 0, changePercent: 0 },
           ]).map((idx) => {
             const isUp = idx.changePercent >= 0;
             return (
@@ -1048,69 +1080,65 @@ export default function App() {
 
         {activeTab === 'holdings' ? (
           <>
-            {/* Summary KPI Cards */}
-            <section className="kpi-grid" aria-label="資産サマリー">
-              <div className="kpi-card">
-                <span className="kpi-label">総評価額 ({displayCurrency})</span>
-                <div className="kpi-value tabular">
+            {/* Compact Summary Bar */}
+            <section className="summary-bar" aria-label="資産サマリー">
+              <div className="summary-item is-primary">
+                <span className="summary-label">総評価額</span>
+                <span className="summary-value tabular">
                   {formatMoney(portfolioSummary.totalValue, displayCurrency)}
-                </div>
-                <div className="kpi-sub">
-                  <span>保有 {holdings.length} 銘柄</span>
-                </div>
+                </span>
               </div>
 
-              <div className="kpi-card">
-                <span className="kpi-label">評価損益</span>
-                <div
-                  className={`kpi-value tabular ${
+              <span className="summary-divider" aria-hidden="true" />
+
+              <div className="summary-item">
+                <span className="summary-label">評価損益</span>
+                <span
+                  className={`summary-value tabular ${
                     portfolioSummary.totalPnl >= 0 ? 'is-up' : 'is-down'
                   }`}
                 >
                   {formatMoney(portfolioSummary.totalPnl, displayCurrency, { signed: true })}
-                </div>
-                <div className="kpi-sub">
-                  <span
-                    className={`badge-delta tabular ${
-                      portfolioSummary.totalPnl >= 0 ? 'is-up' : 'is-down'
-                    }`}
-                  >
-                    {formatPercent(portfolioSummary.totalPnlPct)}
-                  </span>
-                  <span>損益率</span>
-                </div>
+                </span>
+                <span
+                  className={`summary-pct tabular ${
+                    portfolioSummary.totalPnl >= 0 ? 'is-up' : 'is-down'
+                  }`}
+                >
+                  ({formatPercent(portfolioSummary.totalPnlPct)})
+                </span>
               </div>
 
-              <div className="kpi-card">
-                <span className="kpi-label">前日比</span>
-                <div
-                  className={`kpi-value tabular ${
+              <span className="summary-divider" aria-hidden="true" />
+
+              <div className="summary-item">
+                <span className="summary-label">前日比</span>
+                <span
+                  className={`summary-value tabular ${
                     portfolioSummary.totalDayChange >= 0 ? 'is-up' : 'is-down'
                   }`}
                 >
                   {formatMoney(portfolioSummary.totalDayChange, displayCurrency, { signed: true })}
-                </div>
-                <div className="kpi-sub">
-                  <span
-                    className={`badge-delta tabular ${
-                      portfolioSummary.totalDayChange >= 0 ? 'is-up' : 'is-down'
-                    }`}
-                  >
-                    {formatPercent(portfolioSummary.totalDayChangePct)}
-                  </span>
-                  <span>本日変動</span>
-                </div>
+                </span>
+                <span
+                  className={`summary-pct tabular ${
+                    portfolioSummary.totalDayChange >= 0 ? 'is-up' : 'is-down'
+                  }`}
+                >
+                  ({formatPercent(portfolioSummary.totalDayChangePct)})
+                </span>
               </div>
 
-              <div className="kpi-card">
-                <span className="kpi-label">取得総額</span>
-                <div className="kpi-value tabular">
+              <span className="summary-divider" aria-hidden="true" />
+
+              <div className="summary-item">
+                <span className="summary-label">取得総額</span>
+                <span className="summary-value tabular">
                   {formatMoney(portfolioSummary.totalCost, displayCurrency)}
-                </div>
-                <div className="kpi-sub">
-                  <span>ウォッチリスト {watchlist.length} 銘柄</span>
-                </div>
+                </span>
               </div>
+
+              <div className="summary-meta">保有 {holdings.length} 銘柄</div>
             </section>
 
             <section className="surface-card" aria-label="保有銘柄一覧">
@@ -1349,6 +1377,9 @@ export default function App() {
                                         className="stock-cell"
                                         onClick={() => openQuoteView(holding.symbol)}
                                       >
+                                        <span className="stock-cell-name">
+                                          {resolveDisplayName(holding.name, quote?.name, holding.symbol)}
+                                        </span>
                                         <span className="stock-cell-top">
                                           <span className="stock-cell-sym tabular">
                                             {holding.symbol}
@@ -1368,7 +1399,6 @@ export default function App() {
                                             {holding.accountType}
                                           </span>
                                         </span>
-                                        <span className="stock-cell-name">{holding.name}</span>
                                         {holding.memo && (
                                           <span className="stock-cell-memo">{holding.memo}</span>
                                         )}
@@ -1474,14 +1504,51 @@ export default function App() {
               <h2 className="card-title">
                 ウォッチリスト（注目銘柄 {watchlist.length} 件）
               </h2>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setActiveTab('quote')}
-              >
-                <Search size={14} />
-                株式・投信を探して登録
-              </button>
+              <div className="card-header-tools">
+                {watchlistGroups.length > 0 && (
+                  <div className="filter-pills" role="group" aria-label="グループフィルター">
+                    <button
+                      type="button"
+                      className={`filter-pill ${
+                        effectiveWatchlistGroupFilter === 'ALL' ? 'active' : ''
+                      }`}
+                      onClick={() => setWatchlistGroupFilter('ALL')}
+                    >
+                      すべて
+                    </button>
+                    {watchlistGroups.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`filter-pill ${
+                          effectiveWatchlistGroupFilter === g ? 'active' : ''
+                        }`}
+                        onClick={() => setWatchlistGroupFilter(g)}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {watchlist.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setGroupModalOpen(true)}
+                  >
+                    <SlidersHorizontal size={14} />
+                    グループ編集
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setActiveTab('quote')}
+                >
+                  <Search size={14} />
+                  株式・投信を探して登録
+                </button>
+              </div>
             </div>
 
             {watchlist.length === 0 ? (
@@ -1527,12 +1594,13 @@ export default function App() {
               </div>
             ) : (
               <div className="table-scroll">
-                <table className="holdings-table">
+                <table className="holdings-table watchlist-table">
                   <thead>
                     <tr>
                       <th>銘柄</th>
                       <th className="num">現在値・基準価額</th>
                       <th className="num">前日比</th>
+                      <th className="num">出来高</th>
                       <th className="num">直近推移</th>
                       <th className="num">操作</th>
                     </tr>
@@ -1541,7 +1609,7 @@ export default function App() {
                     {groupedWatchlist.map((group) => (
                       <React.Fragment key={group.key}>
                         <tr className="category-group-row">
-                          <td colSpan={5}>
+                          <td colSpan={6}>
                             <div className="category-group-header">
                               <span className="category-group-left">
                                 <span className={`category-pill ${group.key}`}>
@@ -1558,50 +1626,59 @@ export default function App() {
                           const q = quotes[item.symbol];
                           const isUp = (q?.changePercent ?? 0) >= 0;
                           const isFund = item.assetType === 'fund';
+                          const priceJpy =
+                            q?.price !== null && q?.price !== undefined
+                              ? convertCurrency(q.price, item.currency, 'JPY', usdJpyRate)
+                              : null;
+                          const changeJpy = q
+                            ? convertCurrency(q.change, item.currency, 'JPY', usdJpyRate)
+                            : 0;
                           return (
-                            <tr key={item.id}>
+                            <tr key={`${group.key}:${item.id}`}>
                               <td>
                                 <button
                                   type="button"
-                                  className="stock-cell"
+                                  className="stock-cell is-inline"
                                   onClick={() => openQuoteView(item.symbol)}
                                 >
-                                  <span className="stock-cell-top">
-                                    <span className="stock-cell-sym tabular">{item.symbol}</span>
-                                    {isFund && <span className="badge-asset is-fund">投信</span>}
+                                  <span className="stock-cell-name">
+                                    {resolveDisplayName(item.name, q?.name, item.symbol)}
                                   </span>
-                                  <span className="stock-cell-name">{item.name}</span>
+                                  <span className="stock-cell-sym tabular">{item.symbol}</span>
+                                  {isFund && <span className="badge-asset is-fund">投信</span>}
                                 </button>
                               </td>
 
                               <td className="num">
                                 <div className="cell-main tabular">
-                                  {formatMoney(q?.price, item.currency)}
+                                  {formatMoney(priceJpy, 'JPY')}
                                   {isFund && <small className="nav-unit"> /万口</small>}
                                 </div>
                               </td>
 
                               <td className="num">
                                 {q ? (
-                                  <>
-                                    <div
-                                      className={`cell-main tabular ${
-                                        isUp ? 'is-up' : 'is-down'
-                                      }`}
-                                    >
-                                      {formatMoney(q.change, item.currency, { signed: true })}
-                                    </div>
-                                    <div
-                                      className={`cell-sub tabular ${
-                                        isUp ? 'is-up' : 'is-down'
-                                      }`}
-                                    >
-                                      {formatPercent(q.changePercent)}
-                                    </div>
-                                  </>
+                                  <div
+                                    className={`cell-inline tabular ${
+                                      isUp ? 'is-up' : 'is-down'
+                                    }`}
+                                  >
+                                    <span className="cell-main">
+                                      {formatMoney(changeJpy, 'JPY', { signed: true })}
+                                    </span>
+                                    <span className="cell-sub">
+                                      ({formatPercent(q.changePercent)})
+                                    </span>
+                                  </div>
                                 ) : (
                                   <span className="cell-sub">取得中</span>
                                 )}
+                              </td>
+
+                              <td className="num">
+                                <span className="cell-main tabular">
+                                  {isFund ? '—' : formatVolume(q?.volume)}
+                                </span>
                               </td>
 
                               <td className="num">
@@ -1610,22 +1687,6 @@ export default function App() {
 
                               <td className="num">
                                 <div className="row-actions">
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary btn-sm"
-                                    onClick={() =>
-                                      openAddModal({
-                                        symbol: item.symbol,
-                                        name: item.name,
-                                        assetType: item.assetType,
-                                        currency: item.currency,
-                                        currentPrice: q?.price ?? null,
-                                      })
-                                    }
-                                  >
-                                    <Plus size={13} />
-                                    保有に追加
-                                  </button>
                                   <button
                                     type="button"
                                     className="icon-btn"
@@ -1666,31 +1727,31 @@ export default function App() {
         ) : activeTab === 'allocation' ? (
           /* Dedicated Asset Allocation Page */
           <>
-            <section className="kpi-grid" aria-label="資産配分サマリー">
-              <div className="kpi-card">
-                <span className="kpi-label">総評価額 ({displayCurrency})</span>
-                <div className="kpi-value tabular">
+            <section className="summary-bar" aria-label="資産配分サマリー">
+              <div className="summary-item is-primary">
+                <span className="summary-label">総評価額</span>
+                <span className="summary-value tabular">
                   {formatMoney(portfolioSummary.totalValue, displayCurrency)}
-                </div>
-                <div className="kpi-sub">
-                  <span>保有 {holdings.length} 銘柄</span>
-                </div>
+                </span>
               </div>
               {HOLDING_CATEGORIES.map((cat) => {
                 const found = categoryBreakdown.find((c) => c.key === cat.key);
                 return (
-                  <div key={cat.key} className="kpi-card">
-                    <span className="kpi-label">{cat.label}</span>
-                    <div className="kpi-value tabular">
-                      {formatMoney(found?.value ?? 0, displayCurrency)}
+                  <React.Fragment key={cat.key}>
+                    <span className="summary-divider" aria-hidden="true" />
+                    <div className="summary-item">
+                      <span className="summary-label">{cat.label}</span>
+                      <span className="summary-value tabular">
+                        {formatMoney(found?.value ?? 0, displayCurrency)}
+                      </span>
+                      <span className="summary-pct tabular">
+                        ({(found?.ratio ?? 0).toFixed(1)}%)
+                      </span>
                     </div>
-                    <div className="kpi-sub tabular">
-                      <span>比率 {(found?.ratio ?? 0).toFixed(1)}%</span>
-                      <span>({found?.count ?? 0} 銘柄)</span>
-                    </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
+              <div className="summary-meta">保有 {holdings.length} 銘柄</div>
             </section>
 
             <AllocationChart
@@ -1983,6 +2044,15 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {groupModalOpen && (
+        <WatchlistGroupModal
+          items={watchlist}
+          quotes={quotes}
+          onClose={() => setGroupModalOpen(false)}
+          onSave={handleSaveWatchlistGroups}
+        />
+      )}
 
       <HoldingModal
         open={modalOpen}

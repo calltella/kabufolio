@@ -68,6 +68,7 @@ export interface StockQuote {
   previousClose: number | null;
   change: number;
   changePercent: number;
+  volume?: number | null;
   marketTime: number | null;
   sparkline: number[];
 }

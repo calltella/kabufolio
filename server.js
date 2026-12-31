@@ -209,16 +209,16 @@ const POPULAR_STOCKS = [
   { symbol: '6857.T', name: 'アドバンテスト', enName: 'Advantest', exchange: '東証プライム', currency: 'JPY', assetType: 'stock', keywords: ['アドバンテスト', '半導体', 'advantest', '6857'] },
   { symbol: '4755.T', name: '楽天グループ', enName: 'Rakuten Group', exchange: '東証プライム', currency: 'JPY', assetType: 'stock', keywords: ['楽天', 'らくてん', 'rakuten', '4755'] },
   { symbol: '8316.T', name: '三井住友フィナンシャルグループ', enName: 'SMFG', exchange: '東証プライム', currency: 'JPY', assetType: 'stock', keywords: ['三井住友', 'smbc', 'smfg', '銀行', '8316'] },
-  { symbol: 'AAPL', name: 'Apple Inc.', enName: 'Apple', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['アップル', 'あっぷる', 'apple', 'aapl'] },
-  { symbol: 'NVDA', name: 'NVIDIA Corp.', enName: 'NVIDIA', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['エヌビディア', 'nvidia', 'nvda', 'ai', '半導体'] },
-  { symbol: 'MSFT', name: 'Microsoft Corp.', enName: 'Microsoft', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['マイクロソフト', 'microsoft', 'msft'] },
-  { symbol: 'GOOGL', name: 'Alphabet Inc. (Google)', enName: 'Alphabet', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['グーグル', 'アルファベット', 'google', 'alphabet', 'googl'] },
-  { symbol: 'AMZN', name: 'Amazon.com Inc.', enName: 'Amazon', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['アマゾン', 'amazon', 'amzn'] },
-  { symbol: 'TSLA', name: 'Tesla Inc.', enName: 'Tesla', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['テスラ', 'tesla', 'tsla'] },
-  { symbol: 'META', name: 'Meta Platforms Inc.', enName: 'Meta', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['メタ', 'meta', 'facebook'] },
-  { symbol: 'VOO', name: 'Vanguard S&P 500 ETF', enName: 'Vanguard S&P 500 ETF', exchange: 'NYSE Arca', currency: 'USD', assetType: 'stock', keywords: ['voo', 's&p500', 'sp500', 'バンガード', 'etf'] },
-  { symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', enName: 'Vanguard Total Stock Market ETF', exchange: 'NYSE Arca', currency: 'USD', assetType: 'stock', keywords: ['vti', '全米株式', 'バンガード', 'etf'] },
-  { symbol: 'QQQ', name: 'Invesco QQQ Trust (NASDAQ 100)', enName: 'Invesco QQQ', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['qqq', 'ナスダック', 'nasdaq', 'etf'] },
+  { symbol: 'AAPL', name: 'アップル', enName: 'Apple', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['アップル', 'あっぷる', 'apple', 'aapl'] },
+  { symbol: 'NVDA', name: 'エヌビディア', enName: 'NVIDIA', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['エヌビディア', 'nvidia', 'nvda', 'ai', '半導体'] },
+  { symbol: 'MSFT', name: 'マイクロソフト', enName: 'Microsoft', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['マイクロソフト', 'microsoft', 'msft'] },
+  { symbol: 'GOOGL', name: 'アルファベット (Google)', enName: 'Alphabet', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['グーグル', 'アルファベット', 'google', 'alphabet', 'googl'] },
+  { symbol: 'AMZN', name: 'アマゾン・ドット・コム', enName: 'Amazon', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['アマゾン', 'amazon', 'amzn'] },
+  { symbol: 'TSLA', name: 'テスラ', enName: 'Tesla', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['テスラ', 'tesla', 'tsla'] },
+  { symbol: 'META', name: 'メタ・プラットフォームズ', enName: 'Meta', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['メタ', 'meta', 'facebook'] },
+  { symbol: 'VOO', name: 'バンガード・S&P500 ETF', enName: 'Vanguard S&P 500 ETF', exchange: 'NYSE Arca', currency: 'USD', assetType: 'stock', keywords: ['voo', 's&p500', 'sp500', 'バンガード', 'etf'] },
+  { symbol: 'VTI', name: 'バンガード・トータル・ストック ETF', enName: 'Vanguard Total Stock Market ETF', exchange: 'NYSE Arca', currency: 'USD', assetType: 'stock', keywords: ['vti', '全米株式', 'バンガード', 'etf'] },
+  { symbol: 'QQQ', name: 'インベスコ QQQ トラスト', enName: 'Invesco QQQ', exchange: 'NASDAQ', currency: 'USD', assetType: 'stock', keywords: ['qqq', 'ナスダック', 'nasdaq', 'etf'] },
   { symbol: '1306.T', name: 'NEXT FUNDS TOPIX連動型上場投信', enName: 'NEXT FUNDS TOPIX ETF', exchange: '東証ETF', currency: 'JPY', assetType: 'stock', keywords: ['topix', 'トピックス', '1306', 'etf'] },
   { symbol: '1321.T', name: 'NEXT FUNDS 日経225連動型上場投信', enName: 'NEXT FUNDS Nikkei 225 ETF', exchange: '東証ETF', currency: 'JPY', assetType: 'stock', keywords: ['日経225', '日経平均', '1321', 'etf'] },
 ];
@@ -577,22 +577,68 @@ const ALLOWED_RANGES = new Map([
   ['1y', { range: '1y', interval: '1wk' }],
 ]);
 
+async function fetchJapaneseStockName(symbol) {
+  const cacheKey = `jpname:${symbol}`;
+  const cached = getCache(cacheKey);
+  if (cached !== null && cached !== undefined) return cached || null;
+
+  if (!symbol || symbol.startsWith('^') || symbol.includes('=')) {
+    setCache(cacheKey, '', 24 * 60 * 60 * 1000);
+    return null;
+  }
+
+  try {
+    const res = await fetch(`https://finance.yahoo.co.jp/quote/${encodeURIComponent(symbol)}`, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        'Accept-Language': 'ja,en;q=0.8',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      setCache(cacheKey, '', 60 * 60 * 1000);
+      return null;
+    }
+    const html = await res.text();
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const title = titleMatch ? decodeHtmlEntities(titleMatch[1]) : '';
+    const rawName = title.split('【')[0]?.trim() || '';
+    const cleaned = rawName
+      .replace(/^[(（]株[)）]\s*/, '')
+      .replace(/\s*[(（]株[)）]$/, '')
+      .trim();
+    if (cleaned && cleaned !== 'Yahoo!ファイナンス' && /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(cleaned)) {
+      setCache(cacheKey, cleaned, 24 * 60 * 60 * 1000);
+      return cleaned;
+    }
+  } catch {
+    // Ignore transient lookup failures and fall back to Yahoo chart metadata
+  }
+
+  setCache(cacheKey, '', 60 * 60 * 1000);
+  return null;
+}
+
 async function fetchYahooChart(symbol, range = '5d', interval = '1d') {
   const cacheKey = `chart:${symbol}:${range}:${interval}`;
   const cached = getCache(cacheKey);
   if (cached) return cached;
 
+  const known = POPULAR_BY_SYMBOL.get(symbol);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
     symbol
   )}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
 
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json',
-    },
-    signal: AbortSignal.timeout(8000),
-  });
+  const [res, jpName] = await Promise.all([
+    fetch(url, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(8000),
+    }),
+    known?.name ? Promise.resolve(null) : fetchJapaneseStockName(symbol),
+  ]);
 
   if (!res.ok) {
     throw new Error(`Upstream quote error (${res.status}) for ${symbol}`);
@@ -653,11 +699,9 @@ async function fetchYahooChart(symbol, range = '5d', interval = '1d') {
       ? Number((((price - prevDayClose) / prevDayClose) * 100).toFixed(3))
       : 0;
 
-  const known = POPULAR_BY_SYMBOL.get(symbol);
-
   const data = {
     symbol: meta.symbol || symbol,
-    name: known?.name || meta.shortName || meta.longName || symbol,
+    name: known?.name || jpName || meta.shortName || meta.longName || symbol,
     currency: meta.currency || known?.currency || (symbol.endsWith('.T') ? 'JPY' : 'USD'),
     exchange: known?.exchange || meta.fullExchangeName || meta.exchangeName || '',
     assetType: 'stock',
@@ -684,19 +728,54 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: Date.now() });
 });
 
-// Market overview: Nikkei 225, S&P 500, NASDAQ, USD/JPY
+async function fetchTopixQuote() {
+  const cacheKey = 'index:TOPIX';
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
+
+  const res = await fetch('https://finance.yahoo.co.jp/quote/998405.T', {
+    headers: {
+      'User-Agent': USER_AGENT,
+      'Accept-Language': 'ja,en;q=0.8',
+    },
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) {
+    throw new Error(`TOPIX fetch error (${res.status})`);
+  }
+  const html = await res.text();
+  const values = [...html.matchAll(/StyledNumber__value_[^"]*">([0-9,.+-]+)</g)].map((m) =>
+    Number(m[1].replace(/,/g, ''))
+  );
+  const price = Number.isFinite(values[0]) && values[0] > 0 ? values[0] : null;
+  if (price === null) {
+    throw new Error('TOPIX price not found');
+  }
+  const change = Number.isFinite(values[1]) ? values[1] : 0;
+  const changePercent = Number.isFinite(values[2]) ? values[2] : 0;
+
+  const data = { price, change, changePercent, marketTime: Date.now() };
+  setCache(cacheKey, data, 60000);
+  return data;
+}
+
+// Market overview: Nikkei 225, TOPIX, USD/JPY, NASDAQ, S&P 500
 app.get('/api/market/overview', async (_req, res) => {
   try {
     const indices = [
       { symbol: '^N225', label: '日経平均', unit: '円' },
-      { symbol: '^GSPC', label: 'S&P 500', unit: 'pt' },
-      { symbol: '^IXIC', label: 'NASDAQ', unit: 'pt' },
+      { symbol: '998405.T', label: 'TOPIX', unit: 'pt' },
       { symbol: 'USDJPY=X', label: '米ドル/円', unit: '円' },
+      { symbol: '^IXIC', label: 'NASDAQ', unit: 'pt' },
+      { symbol: '^GSPC', label: 'S&P 500', unit: 'pt' },
     ];
 
     const results = await Promise.allSettled(
       indices.map(async (item) => {
-        const q = await fetchYahooChart(item.symbol, '5d', '1d');
+        const q =
+          item.symbol === '998405.T'
+            ? await fetchTopixQuote()
+            : await fetchYahooChart(item.symbol, '5d', '1d');
         return {
           ...item,
           price: q.price,
@@ -762,6 +841,7 @@ app.get('/api/stocks/quotes', async (req, res) => {
           previousClose: data.previousClose,
           change: data.change,
           changePercent: data.changePercent,
+          volume: typeof data.volume === 'number' ? data.volume : null,
           marketTime: data.marketTime,
           sparkline: data.points.map((p) => p.close),
         },

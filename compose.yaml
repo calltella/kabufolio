@@ -1,0 +1,18 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    container_name: kabufolio-dev
+    ports:
+      - "5173:5173" # Vite dev server (frontend)
+      - "8080:8080" # Express API server (backend)
+    environment:
+      - NODE_ENV=development
+      - PORT=8080
+      # server.js が 0.0.0.0 でリッスンするために指定
+      - K_SERVICE=docker-dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped

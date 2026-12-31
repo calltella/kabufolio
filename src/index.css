@@ -41,7 +41,7 @@ body {
   padding: 0;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -55,7 +55,7 @@ select {
 }
 
 .tabular {
-  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -542,6 +542,63 @@ select {
   color: #ffffff;
 }
 
+/* Compact Summary Bar */
+.summary-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.summary-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.summary-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.summary-item.is-primary .summary-value {
+  font-size: 16.5px;
+}
+
+.summary-pct {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.summary-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+}
+
+.summary-meta {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 /* KPI Grid */
 .kpi-grid {
   display: grid;
@@ -746,7 +803,7 @@ select {
   text-align: left;
 }
 
-.stock-cell:hover .stock-cell-sym {
+.stock-cell:hover .stock-cell-name {
   color: var(--brand);
   text-decoration: underline;
 }
@@ -758,9 +815,9 @@ select {
 }
 
 .stock-cell-sym {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .tag-account {
@@ -778,12 +835,223 @@ select {
 }
 
 .stock-cell-name {
-  font-size: 12px;
-  color: var(--ink-secondary);
-  max-width: 195px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.stock-cell.is-inline {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.stock-cell.is-inline .stock-cell-name {
+  max-width: 280px;
+}
+
+.watchlist-table th {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.watchlist-table td {
+  padding: 4px 10px;
+  line-height: 1.25;
+}
+
+.watchlist-table tr.category-group-row td {
+  padding: 4px 10px;
+}
+
+.watchlist-table .stock-cell-name {
+  font-size: 12.5px;
+}
+
+.watchlist-table .cell-main {
+  font-size: 12.5px;
+}
+
+.watchlist-table .cell-sub {
+  font-size: 11px;
+}
+
+.watchlist-table .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.watchlist-table .sparkline-svg {
+  height: 20px;
+}
+
+.watchlist-group-modal {
+  max-width: 620px;
+}
+
+.group-empty-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.group-assign-row.is-multi {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.group-toggle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.group-toggle-chip:hover {
+  border-color: var(--border-strong);
+}
+
+.group-toggle-chip.active {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.group-unassigned-label {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.group-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-add-input {
+  flex: 1;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 13px;
+}
+
+.group-add-input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.group-assign-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.group-assign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.group-assign-row:last-child {
+  border-bottom: none;
+}
+
+.group-assign-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.group-assign-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-assign-sym {
+  font-size: 11px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.group-assign-select {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-width: 140px;
+  max-width: 180px;
+  flex-shrink: 0;
+}
+
+.group-assign-select:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.cell-inline {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cell-inline .cell-sub {
+  margin-top: 0;
+}
+
+.is-up,
+.cell-main.is-up,
+.cell-sub.is-up,
+.cell-inline.is-up .cell-main,
+.cell-inline.is-up .cell-sub {
+  color: var(--up);
+}
+
+.is-down,
+.cell-main.is-down,
+.cell-sub.is-down,
+.cell-inline.is-down .cell-main,
+.cell-inline.is-down .cell-sub {
+  color: var(--down);
 }
 
 .stock-cell-memo {
@@ -1652,6 +1920,12 @@ select {
   }
   .app-main {
     padding: 16px 14px 44px;
+  }
+  .summary-divider {
+    display: none;
+  }
+  .summary-meta {
+    margin-left: 0;
   }
   .kpi-grid {
     grid-template-columns: 1fr;
