@@ -117,7 +117,7 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({
                 cy={size / 2}
                 r={radius}
                 fill="none"
-                stroke="#F1F5F9"
+                stroke="#ECEEEB"
                 strokeWidth={strokeWidth}
               />
               {segments.map((seg) => (

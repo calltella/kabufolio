@@ -1,15 +1,15 @@
 import type { AssetType, CurrencyCode } from '../types';
 
 export const ALLOCATION_COLORS = [
-  '#0D7A5F',
-  '#2563EB',
-  '#D97706',
-  '#0891B2',
-  '#4F46E5',
-  '#DB2777',
-  '#65A30D',
-  '#EA580C',
-  '#64748B',
+  '#0B5D4B',
+  '#1D4ED8',
+  '#A15C07',
+  '#0369A1',
+  '#4338CA',
+  '#BE185D',
+  '#4D7C0F',
+  '#C2410C',
+  '#58605C',
 ];
 
 export const SYMBOL_PATTERN = /^[A-Z0-9.^=-]{1,20}$/;

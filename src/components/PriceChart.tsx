@@ -101,7 +101,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       ? chartCalc.coords[hoverIdx]
       : null;
 
-  const strokeColor = chartCalc?.isUp ? '#0D9488' : '#E11D48';
+  const strokeColor = chartCalc?.isUp ? '#0B7A53' : '#C81E3B';
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!chartCalc) return;
@@ -166,7 +166,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           >
             <defs>
               <linearGradient id="priceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={strokeColor} stopOpacity="0.18" />
+                <stop offset="0%" stopColor={strokeColor} stopOpacity="0.16" />
                 <stop offset="100%" stopColor={strokeColor} stopOpacity="0.0" />
               </linearGradient>
             </defs>
@@ -178,7 +178,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   x2={padLeft + innerW}
                   y1={tick.y}
                   y2={tick.y}
-                  stroke="#E5E7EB"
+                  stroke="#DCE0DC"
                   strokeDasharray={i === chartCalc.yTicks.length - 1 ? undefined : '3 3'}
                 />
                 <text

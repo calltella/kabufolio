@@ -29,7 +29,7 @@ export const Sparkline: React.FC<SparklineProps> = ({ values, isUp }) => {
       <path
         d={d}
         fill="none"
-        stroke={isUp ? '#0D9488' : '#E11D48'}
+        stroke={isUp ? '#0B7A53' : '#C81E3B'}
         strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"

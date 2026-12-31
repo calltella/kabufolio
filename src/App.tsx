@@ -16,6 +16,9 @@ import {
   ArrowDown,
   ArrowUp,
   Briefcase,
+  Check,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   LineChart,
   LogIn,
@@ -90,17 +93,17 @@ function readTabFromHash(): ActiveTab {
 }
 
 const HOLDING_CATEGORIES: { key: HoldingCategory; label: string; order: number; color: string }[] = [
-  { key: 'jp_stock', label: '日本株', order: 0, color: '#0D7A5F' },
-  { key: 'us_stock', label: '米株', order: 1, color: '#2563EB' },
-  { key: 'fund', label: '投資信託', order: 2, color: '#D97706' },
+  { key: 'jp_stock', label: '日本株', order: 0, color: '#0B5D4B' },
+  { key: 'us_stock', label: '米株', order: 1, color: '#1D4ED8' },
+  { key: 'fund', label: '投資信託', order: 2, color: '#A15C07' },
 ];
 
 const ACCOUNT_COLORS: Record<AccountType, string> = {
-  NISA: '#0D7A5F',
-  iDeCo: '#0284C7',
-  特定: '#2563EB',
-  一般: '#0891B2',
-  その他: '#64748B',
+  NISA: '#0B5D4B',
+  iDeCo: '#0369A1',
+  特定: '#1D4ED8',
+  一般: '#0F766E',
+  その他: '#58605C',
 };
 
 function getHoldingCategory(item: {
@@ -172,8 +175,11 @@ export default function App() {
   // Firestore synced state
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
-  const [watchlistGroupFilter, setWatchlistGroupFilter] = useState<string>('ALL');
+  const [openWatchlistGroups, setOpenWatchlistGroups] = useState<Record<string, boolean>>({});
   const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [watchlistDeleteMode, setWatchlistDeleteMode] = useState(false);
+  const [selectedDeleteIds, setSelectedDeleteIds] = useState<string[]>([]);
+  const [deletingWatchlist, setDeletingWatchlist] = useState(false);
   const [savingHolding, setSavingHolding] = useState(false);
 
   // Market & live quotes state
@@ -514,6 +520,45 @@ export default function App() {
     );
   };
 
+  const toggleWatchlistDeleteId = (id: string) => {
+    setSelectedDeleteIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const exitWatchlistDeleteMode = () => {
+    setWatchlistDeleteMode(false);
+    setSelectedDeleteIds([]);
+  };
+
+  const handleDeleteSelectedWatchlist = async () => {
+    if (!user || selectedDeleteIds.length === 0) return;
+    const targetIds = Array.from(new Set(selectedDeleteIds));
+    if (
+      !window.confirm(
+        `選択した ${targetIds.length} 銘柄をウォッチリストから削除しますか？`
+      )
+    ) {
+      return;
+    }
+    setDeletingWatchlist(true);
+    setAppError(null);
+    try {
+      await Promise.all(
+        targetIds.map((id) =>
+          deleteDoc(doc(db, 'watchlist', id)).catch((err) =>
+            handleFirestoreError(err, OperationType.DELETE, `watchlist/${id}`)
+          )
+        )
+      );
+      exitWatchlistDeleteMode();
+    } catch {
+      setAppError('ウォッチリストの削除に失敗しました。');
+    } finally {
+      setDeletingWatchlist(false);
+    }
+  };
+
   const handleToggleWatchlist = async (item: {
     symbol: string;
     name: string;
@@ -700,17 +745,8 @@ export default function App() {
     });
   }, [watchlist]);
 
-  const effectiveWatchlistGroupFilter =
-    watchlistGroupFilter !== 'ALL' && !watchlistGroups.includes(watchlistGroupFilter)
-      ? 'ALL'
-      : watchlistGroupFilter;
-
   const groupedWatchlist = useMemo(() => {
-    const targetGroups =
-      effectiveWatchlistGroupFilter === 'ALL'
-        ? watchlistGroups
-        : [effectiveWatchlistGroupFilter];
-    return targetGroups
+    return watchlistGroups
       .map((label) => ({
         key: label,
         label,
@@ -719,7 +755,7 @@ export default function App() {
           .sort((a, b) => a.symbol.localeCompare(b.symbol)),
       }))
       .filter((g) => g.items.length > 0);
-  }, [watchlist, watchlistGroups, effectiveWatchlistGroupFilter]);
+  }, [watchlist, watchlistGroups]);
 
   const allocationSlices: AllocationSlice[] = useMemo(
     () =>
@@ -813,11 +849,57 @@ export default function App() {
             <span className="brand-icon" aria-hidden="true">
               <TrendingUp size={18} />
             </span>
-            <span>
-              <span className="brand-title">KabuFolio</span>
-              <span className="brand-sub">株式・投資信託ポートフォリオ</span>
-            </span>
+            <span className="brand-title">KabuFolio</span>
           </button>
+
+          <nav className="primary-nav" role="tablist" aria-label="ページ切替">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'holdings'}
+              className={`nav-link ${activeTab === 'holdings' ? 'active' : ''}`}
+              onClick={() => setActiveTab('holdings')}
+            >
+              <Briefcase size={15} />
+              <span>保有銘柄</span>
+              {holdings.length > 0 && <span className="nav-count tabular">{holdings.length}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'watchlist'}
+              className={`nav-link ${activeTab === 'watchlist' ? 'active' : ''}`}
+              onClick={() => setActiveTab('watchlist')}
+            >
+              <Star size={15} />
+              <span className="label-desktop">ウォッチリスト</span>
+              <span className="label-mobile">ウォッチ</span>
+              {watchlist.length > 0 && (
+                <span className="nav-count tabular">{watchlist.length}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'allocation'}
+              className={`nav-link ${activeTab === 'allocation' ? 'active' : ''}`}
+              onClick={() => setActiveTab('allocation')}
+            >
+              <PieChart size={15} />
+              <span>資産配分</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'quote'}
+              className={`nav-link ${activeTab === 'quote' ? 'active' : ''}`}
+              onClick={() => setActiveTab('quote')}
+            >
+              <LineChart size={15} />
+              <span className="label-desktop">株価・投信チャート</span>
+              <span className="label-mobile">チャート</span>
+            </button>
+          </nav>
 
           <div className="header-search" ref={searchBoxRef}>
             <div className="input-with-icon">
@@ -1017,65 +1099,18 @@ export default function App() {
                 ? '資産配分'
                 : '株価・基準価額チャート'}
             </h1>
-            <p className="page-subtitle">
-              {activeTab === 'holdings'
-                ? `日本株・米株・投資信託を${
-                    displayCurrency === 'JPY' ? '円' : '米ドル'
-                  }換算でリアルタイム集計（1ドル = ${usdJpyRate.toFixed(2)}円）`
-                : activeTab === 'watchlist'
-                ? '気になる日本株・米株・投資信託の最新価格と値動きを一覧でチェック'
-                : activeTab === 'allocation'
-                ? '銘柄別・カテゴリー別（日本株/米株/投資信託）・口座区分別・通貨別のバランスを可視化'
-                : '日本株・米国株の現在値と、投資信託の最新基準価額（1万口あたり）・推移チャートを確認'}
-            </p>
+            {activeTab !== 'watchlist' && (
+              <p className="page-subtitle">
+                {activeTab === 'holdings'
+                  ? `日本株・米株・投資信託を${
+                      displayCurrency === 'JPY' ? '円' : '米ドル'
+                    }換算でリアルタイム集計（1ドル = ${usdJpyRate.toFixed(2)}円）`
+                  : activeTab === 'allocation'
+                  ? '銘柄別・カテゴリー別（日本株/米株/投資信託）・口座区分別・通貨別のバランスを可視化'
+                  : '日本株・米国株の現在値と、投資信託の最新基準価額（1万口あたり）・推移チャートを確認'}
+              </p>
+            )}
           </div>
-
-          <nav className="view-tabs" role="tablist" aria-label="ページ切替">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'holdings'}
-              className={`view-tab ${activeTab === 'holdings' ? 'active' : ''}`}
-              onClick={() => setActiveTab('holdings')}
-            >
-              <Briefcase size={15} />
-              保有銘柄
-              {holdings.length > 0 && <span className="tab-count tabular">{holdings.length}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'watchlist'}
-              className={`view-tab ${activeTab === 'watchlist' ? 'active' : ''}`}
-              onClick={() => setActiveTab('watchlist')}
-            >
-              <Star size={15} />
-              ウォッチリスト
-              {watchlist.length > 0 && (
-                <span className="tab-count tabular">{watchlist.length}</span>
-              )}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'allocation'}
-              className={`view-tab ${activeTab === 'allocation' ? 'active' : ''}`}
-              onClick={() => setActiveTab('allocation')}
-            >
-              <PieChart size={15} />
-              資産配分
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'quote'}
-              className={`view-tab ${activeTab === 'quote' ? 'active' : ''}`}
-              onClick={() => setActiveTab('quote')}
-            >
-              <LineChart size={15} />
-              株価・投信チャート
-            </button>
-          </nav>
         </div>
 
         {activeTab === 'holdings' ? (
@@ -1294,31 +1329,33 @@ export default function App() {
                       <thead>
                         <tr>
                           <th>銘柄</th>
-                          <th className="num">数量 / 取得単価</th>
+                          <th className="num col-hide-mobile">数量 / 取得単価</th>
                           <th className="num">
                             <button
                               type="button"
                               className={`sort-btn ${sortField === 'dayChange' ? 'active' : ''}`}
                               onClick={() => toggleSort('dayChange')}
                             >
-                              現在値・基準価額
+                              <span className="label-desktop">現在値・基準価額</span>
+                              <span className="label-mobile">現在値</span>
                               {sortField === 'dayChange' &&
                                 (sortDesc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
                             </button>
                           </th>
-                          <th className="num">直近推移</th>
+                          <th className="num col-hide-mobile">直近推移</th>
                           <th className="num">
                             <button
                               type="button"
                               className={`sort-btn ${sortField === 'value' ? 'active' : ''}`}
                               onClick={() => toggleSort('value')}
                             >
-                              評価額 ({displayCurrency})
+                              <span className="label-desktop">評価額 ({displayCurrency})</span>
+                              <span className="label-mobile">評価額/損益</span>
                               {sortField === 'value' &&
                                 (sortDesc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
                             </button>
                           </th>
-                          <th className="num">
+                          <th className="num col-hide-mobile">
                             <button
                               type="button"
                               className={`sort-btn ${sortField === 'pnl' ? 'active' : ''}`}
@@ -1398,6 +1435,9 @@ export default function App() {
                                           >
                                             {holding.accountType}
                                           </span>
+                                          <span className="mobile-only-inline mobile-only-meta tabular">
+                                            {formatQuantity(holding.shares, holding.assetType)}
+                                          </span>
                                         </span>
                                         {holding.memo && (
                                           <span className="stock-cell-memo">{holding.memo}</span>
@@ -1405,7 +1445,7 @@ export default function App() {
                                       </button>
                                     </td>
 
-                                    <td className="num">
+                                    <td className="num col-hide-mobile">
                                       <div className="cell-main tabular">
                                         {formatQuantity(holding.shares, holding.assetType)}
                                       </div>
@@ -1426,7 +1466,7 @@ export default function App() {
                                       </div>
                                     </td>
 
-                                    <td className="num">
+                                    <td className="num col-hide-mobile">
                                       <Sparkline values={quote?.sparkline} isUp={dayUp} />
                                     </td>
 
@@ -1434,12 +1474,28 @@ export default function App() {
                                       <div className="cell-main tabular">
                                         {formatMoney(row.valueDisplay, displayCurrency)}
                                       </div>
-                                      <div className="cell-sub tabular">
+                                      <div className="cell-sub desktop-only-block tabular">
                                         構成比 {row.weight.toFixed(1)}%
+                                      </div>
+                                      <div
+                                        className={`cell-sub mobile-only-block tabular ${
+                                          pnlUp ? 'is-up' : 'is-down'
+                                        }`}
+                                      >
+                                        {formatMoney(row.pnlDisplay, displayCurrency, {
+                                          signed: true,
+                                        })}
+                                      </div>
+                                      <div
+                                        className={`cell-sub mobile-only-block tabular ${
+                                          pnlUp ? 'is-up' : 'is-down'
+                                        }`}
+                                      >
+                                        {formatPercent(row.pnlPct)}
                                       </div>
                                     </td>
 
-                                    <td className="num">
+                                    <td className="num col-hide-mobile">
                                       <div
                                         className={`cell-main tabular ${pnlUp ? 'is-up' : 'is-down'}`}
                                       >
@@ -1458,7 +1514,7 @@ export default function App() {
                                       <div className="row-actions">
                                         <button
                                           type="button"
-                                          className="icon-btn"
+                                          className="icon-btn col-hide-mobile"
                                           onClick={() => openQuoteView(holding.symbol)}
                                           title="チャートを見る"
                                           aria-label={`${holding.name}のチャートを見る`}
@@ -1505,51 +1561,71 @@ export default function App() {
                 ウォッチリスト（注目銘柄 {watchlist.length} 件）
               </h2>
               <div className="card-header-tools">
-                {watchlistGroups.length > 0 && (
-                  <div className="filter-pills" role="group" aria-label="グループフィルター">
+                {watchlist.length > 0 && !watchlistDeleteMode && (
+                  <>
                     <button
                       type="button"
-                      className={`filter-pill ${
-                        effectiveWatchlistGroupFilter === 'ALL' ? 'active' : ''
-                      }`}
-                      onClick={() => setWatchlistGroupFilter('ALL')}
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setGroupModalOpen(true)}
                     >
-                      すべて
+                      <SlidersHorizontal size={14} />
+                      グループ編集
                     </button>
-                    {watchlistGroups.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        className={`filter-pill ${
-                          effectiveWatchlistGroupFilter === g ? 'active' : ''
-                        }`}
-                        onClick={() => setWatchlistGroupFilter(g)}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setSelectedDeleteIds([]);
+                        setWatchlistDeleteMode(true);
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      削除
+                    </button>
+                  </>
                 )}
-                {watchlist.length > 0 && (
+                {!watchlistDeleteMode && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setActiveTab('quote')}
+                  >
+                    <Search size={14} />
+                    登録
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {watchlistDeleteMode && watchlist.length > 0 && (
+              <div className="watchlist-delete-bar" role="region" aria-label="削除対象を選択">
+                <span>
+                  削除する銘柄を選択してください（
+                  <strong className="tabular">{selectedDeleteIds.length}</strong> 件選択中）
+                </span>
+                <div className="watchlist-delete-bar-actions">
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => setGroupModalOpen(true)}
+                    onClick={exitWatchlistDeleteMode}
+                    disabled={deletingWatchlist}
                   >
-                    <SlidersHorizontal size={14} />
-                    グループ編集
+                    キャンセル
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setActiveTab('quote')}
-                >
-                  <Search size={14} />
-                  株式・投信を探して登録
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={handleDeleteSelectedWatchlist}
+                    disabled={selectedDeleteIds.length === 0 || deletingWatchlist}
+                  >
+                    <Trash2 size={14} />
+                    {deletingWatchlist
+                      ? '削除中...'
+                      : `選択した ${selectedDeleteIds.length} 件を削除`}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {watchlist.length === 0 ? (
               <div className="empty-portfolio watchlist-page-empty">
@@ -1598,127 +1674,211 @@ export default function App() {
                   <thead>
                     <tr>
                       <th>銘柄</th>
-                      <th className="num">現在値・基準価額</th>
-                      <th className="num">前日比</th>
-                      <th className="num">出来高</th>
-                      <th className="num">直近推移</th>
-                      <th className="num">操作</th>
+                      <th className="num">
+                        <span className="label-desktop">現在値・基準価額</span>
+                        <span className="label-mobile">現在値/前日比</span>
+                      </th>
+                      <th className="num col-hide-mobile">前日比</th>
+                      <th className="num col-hide-mobile">出来高</th>
+                      <th className="num col-hide-mobile">直近推移</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {groupedWatchlist.map((group) => (
-                      <React.Fragment key={group.key}>
-                        <tr className="category-group-row">
-                          <td colSpan={6}>
-                            <div className="category-group-header">
-                              <span className="category-group-left">
-                                <span className={`category-pill ${group.key}`}>
-                                  {group.label}
-                                </span>
-                                <span className="category-count">
-                                  {group.items.length} 銘柄
-                                </span>
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                        {group.items.map((item) => {
-                          const q = quotes[item.symbol];
-                          const isUp = (q?.changePercent ?? 0) >= 0;
-                          const isFund = item.assetType === 'fund';
-                          const priceJpy =
-                            q?.price !== null && q?.price !== undefined
-                              ? convertCurrency(q.price, item.currency, 'JPY', usdJpyRate)
-                              : null;
-                          const changeJpy = q
-                            ? convertCurrency(q.change, item.currency, 'JPY', usdJpyRate)
-                            : 0;
-                          return (
-                            <tr key={`${group.key}:${item.id}`}>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="stock-cell is-inline"
-                                  onClick={() => openQuoteView(item.symbol)}
-                                >
-                                  <span className="stock-cell-name">
-                                    {resolveDisplayName(item.name, q?.name, item.symbol)}
+                    {groupedWatchlist.map((group) => {
+                      const isOpen = Boolean(openWatchlistGroups[group.key]);
+                      const selectedInGroupCount = watchlistDeleteMode
+                        ? group.items.filter((it) => selectedDeleteIds.includes(it.id)).length
+                        : 0;
+                      return (
+                        <React.Fragment key={group.key}>
+                          <tr className="category-group-row is-accordion">
+                            <td colSpan={5}>
+                              <button
+                                type="button"
+                                className="accordion-group-btn"
+                                aria-expanded={isOpen}
+                                onClick={() =>
+                                  setOpenWatchlistGroups((prev) => ({
+                                    ...prev,
+                                    [group.key]: !prev[group.key],
+                                  }))
+                                }
+                              >
+                                <span className="category-group-left">
+                                  <span className="accordion-chevron" aria-hidden="true">
+                                    {isOpen ? (
+                                      <ChevronDown size={16} />
+                                    ) : (
+                                      <ChevronRight size={16} />
+                                    )}
                                   </span>
-                                  <span className="stock-cell-sym tabular">{item.symbol}</span>
-                                  {isFund && <span className="badge-asset is-fund">投信</span>}
-                                </button>
-                              </td>
-
-                              <td className="num">
-                                <div className="cell-main tabular">
-                                  {formatMoney(priceJpy, 'JPY')}
-                                  {isFund && <small className="nav-unit"> /万口</small>}
-                                </div>
-                              </td>
-
-                              <td className="num">
-                                {q ? (
-                                  <div
-                                    className={`cell-inline tabular ${
-                                      isUp ? 'is-up' : 'is-down'
-                                    }`}
-                                  >
-                                    <span className="cell-main">
-                                      {formatMoney(changeJpy, 'JPY', { signed: true })}
+                                  <span className={`category-pill ${group.key}`}>
+                                    {group.label}
+                                  </span>
+                                  <span className="category-count">
+                                    {group.items.length} 銘柄
+                                  </span>
+                                  {selectedInGroupCount > 0 && (
+                                    <span className="accordion-selected-badge tabular">
+                                      {selectedInGroupCount} 件選択中
                                     </span>
-                                    <span className="cell-sub">
-                                      ({formatPercent(q.changePercent)})
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <span className="cell-sub">取得中</span>
-                                )}
-                              </td>
-
-                              <td className="num">
-                                <span className="cell-main tabular">
-                                  {isFund ? '—' : formatVolume(q?.volume)}
+                                  )}
                                 </span>
-                              </td>
+                                <span className="accordion-group-hint">
+                                  {isOpen ? '閉じる' : '開く'}
+                                </span>
+                              </button>
+                            </td>
+                          </tr>
+                          {isOpen &&
+                            group.items.map((item) => {
+                              const q = quotes[item.symbol];
+                              const isUp = (q?.changePercent ?? 0) >= 0;
+                              const isFund = item.assetType === 'fund';
+                              const category = getHoldingCategory(item);
+                              const isSelectedForDelete = selectedDeleteIds.includes(item.id);
+                              const priceJpy =
+                                q?.price !== null && q?.price !== undefined
+                                  ? convertCurrency(q.price, item.currency, 'JPY', usdJpyRate)
+                                  : null;
+                              const changeJpy = q
+                                ? convertCurrency(q.change, item.currency, 'JPY', usdJpyRate)
+                                : 0;
+                              return (
+                                <tr
+                                  key={`${group.key}:${item.id}`}
+                                  className={
+                                    watchlistDeleteMode
+                                      ? `is-select-mode ${
+                                          isSelectedForDelete ? 'is-selected-delete' : ''
+                                        }`
+                                      : undefined
+                                  }
+                                  onClick={
+                                    watchlistDeleteMode
+                                      ? () => toggleWatchlistDeleteId(item.id)
+                                      : undefined
+                                  }
+                                >
+                                  <td>
+                                    <div className="watchlist-row-check-wrap">
+                                      {watchlistDeleteMode && (
+                                        <span
+                                          className={`group-checkbox ${
+                                            isSelectedForDelete ? 'delete-checked' : ''
+                                          }`}
+                                          aria-hidden="true"
+                                        >
+                                          {isSelectedForDelete && (
+                                            <Check size={13} strokeWidth={3} />
+                                          )}
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        className="stock-cell is-inline"
+                                        onClick={(e) => {
+                                          if (watchlistDeleteMode) {
+                                            e.stopPropagation();
+                                            toggleWatchlistDeleteId(item.id);
+                                          } else {
+                                            openQuoteView(item.symbol);
+                                          }
+                                        }}
+                                      >
+                                        <span className="stock-cell-title-row">
+                                          {category === 'jp_stock' && (
+                                            <span
+                                              className="market-icon is-jp"
+                                              title="日本株"
+                                              aria-label="日本株"
+                                            >
+                                              日
+                                            </span>
+                                          )}
+                                          {category === 'us_stock' && (
+                                            <span
+                                              className="market-icon is-us"
+                                              title="米株"
+                                              aria-label="米株"
+                                            >
+                                              米
+                                            </span>
+                                          )}
+                                          <span className="stock-cell-name">
+                                            {resolveDisplayName(item.name, q?.name, item.symbol)}
+                                          </span>
+                                        </span>
+                                        <span className="stock-cell-top">
+                                          <span className="stock-cell-sym tabular">
+                                            {item.symbol}
+                                          </span>
+                                          {isFund && (
+                                            <span className="badge-asset is-fund">投信</span>
+                                          )}
+                                          {!isFund &&
+                                            q?.volume !== null &&
+                                            q?.volume !== undefined && (
+                                              <span className="mobile-only-inline mobile-only-meta tabular">
+                                                出来高 {formatVolume(q.volume)}
+                                              </span>
+                                            )}
+                                        </span>
+                                      </button>
+                                    </div>
+                                  </td>
 
-                              <td className="num">
-                                <Sparkline values={q?.sparkline} isUp={isUp} />
-                              </td>
+                                  <td className="num">
+                                    <div className="cell-main tabular">
+                                      {formatMoney(priceJpy, 'JPY')}
+                                      {isFund && <small className="nav-unit"> /万口</small>}
+                                    </div>
+                                    {q && (
+                                      <div
+                                        className={`cell-sub mobile-only-block tabular ${
+                                          isUp ? 'is-up' : 'is-down'
+                                        }`}
+                                      >
+                                        {formatMoney(changeJpy, 'JPY', { signed: true })} (
+                                        {formatPercent(q.changePercent)})
+                                      </div>
+                                    )}
+                                  </td>
 
-                              <td className="num">
-                                <div className="row-actions">
-                                  <button
-                                    type="button"
-                                    className="icon-btn"
-                                    onClick={() => openQuoteView(item.symbol)}
-                                    title="チャートを見る"
-                                    aria-label={`${item.name}のチャートを見る`}
-                                  >
-                                    <LineChart size={15} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="icon-btn danger"
-                                    onClick={() =>
-                                      handleToggleWatchlist({
-                                        symbol: item.symbol,
-                                        name: item.name,
-                                        assetType: item.assetType,
-                                        currency: item.currency,
-                                      })
-                                    }
-                                    title="ウォッチリストから削除"
-                                    aria-label={`${item.name}をウォッチリストから削除`}
-                                  >
-                                    <Trash2 size={15} />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </React.Fragment>
-                    ))}
+                                  <td className="num col-hide-mobile">
+                                    {q ? (
+                                      <div
+                                        className={`cell-inline tabular ${
+                                          isUp ? 'is-up' : 'is-down'
+                                        }`}
+                                      >
+                                        <span className="cell-main">
+                                          {formatMoney(changeJpy, 'JPY', { signed: true })}
+                                        </span>
+                                        <span className="cell-sub">
+                                          ({formatPercent(q.changePercent)})
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="cell-sub">取得中</span>
+                                    )}
+                                  </td>
+
+                                  <td className="num col-hide-mobile">
+                                    <span className="cell-main tabular">
+                                      {isFund ? '—' : formatVolume(q?.volume)}
+                                    </span>
+                                  </td>
+
+                                  <td className="num col-hide-mobile">
+                                    <Sparkline values={q?.sparkline} isUp={isUp} />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1833,8 +1993,8 @@ export default function App() {
                         >
                           <Star
                             size={15}
-                            fill={isSelectedWatched ? '#D97706' : 'none'}
-                            color={isSelectedWatched ? '#D97706' : 'currentColor'}
+                            fill={isSelectedWatched ? '#A15C07' : 'none'}
+                            color={isSelectedWatched ? '#A15C07' : 'currentColor'}
                           />
                           {isSelectedWatched ? 'ウォッチ中' : 'ウォッチリスト'}
                         </button>
