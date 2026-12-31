@@ -1,0 +1,189 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection holdings (ID: auto-generated) ->
+//     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//     symbol: string (required, size 1..20, matches ^[A-Z0-9.^=-]{1,20}$)
+//     name: string (required, size 1..120)
+//     assetType: string (optional, 'stock' | 'fund')
+//     shares: number (required, > 0, <= 100000000000; shares for stocks/ETFs or 口 for Japanese mutual funds)
+//     avgCost: number (required, >= 0, <= 1000000000; per share or per 10,000 units for funds)
+//     currency: string (required, 'JPY' | 'USD')
+//     accountType: string (required, 'NISA' | 'iDeCo' | '特定' | '一般' | 'その他')
+//     memo: string (optional, size <= 200)
+//     createdAt: timestamp (required, immutable, == request.time on create)
+//     updatedAt: timestamp (required, == request.time on create/update)
+// - Collection watchlist (ID: auto-generated) ->
+//     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//     symbol: string (required, size 1..20, matches ^[A-Z0-9.^=-]{1,20}$)
+//     name: string (required, size 1..120)
+//     assetType: string (optional, 'stock' | 'fund')
+//     currency: string (required, 'JPY' | 'USD')
+//     memo: string (optional, size <= 200)
+//     createdAt: timestamp (required, immutable, == request.time on create)
+//
+// Access Matrix:
+// - holdings:
+//     get, list: owner only (resource.data.ownerId == request.auth.uid)
+//     create: authenticated user setting ownerId == request.auth.uid with valid schema
+//     update: owner only; mutable fields: symbol, name, assetType, shares, avgCost, currency, accountType, memo, updatedAt; ownerId & createdAt immutable
+//     delete: owner only (resource.data.ownerId == request.auth.uid)
+// - watchlist:
+//     get, list: owner only (resource.data.ownerId == request.auth.uid)
+//     create: authenticated user setting ownerId == request.auth.uid with valid schema
+//     update: owner only; mutable fields: symbol, name, assetType, currency, memo; ownerId & createdAt immutable
+//     delete: owner only (resource.data.ownerId == request.auth.uid)
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidSymbol(symbol) {
+      return symbol is string
+        && symbol.size() >= 1
+        && symbol.size() <= 20
+        && symbol.matches('^[A-Z0-9.^=-]{1,20}$');
+    }
+
+    function isValidCurrency(currency) {
+      return currency is string && currency in ['JPY', 'USD'];
+    }
+
+    function isValidAccountType(accountType) {
+      return accountType is string && accountType in ['NISA', 'iDeCo', '特定', '一般', 'その他'];
+    }
+
+    function isValidOptionalAssetType(data) {
+      return !('assetType' in data) || (data.assetType is string && data.assetType in ['stock', 'fund']);
+    }
+
+    function isValidOptionalMemo(data) {
+      return !('memo' in data) || (data.memo is string && data.memo.size() <= 200);
+    }
+
+    function isValidHolding(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'symbol',
+          'name',
+          'shares',
+          'avgCost',
+          'currency',
+          'accountType',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'symbol',
+          'name',
+          'assetType',
+          'shares',
+          'avgCost',
+          'currency',
+          'accountType',
+          'memo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidSymbol(data.symbol)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && isValidOptionalAssetType(data)
+        && data.shares is number
+        && data.shares > 0
+        && data.shares <= 100000000000
+        && data.avgCost is number
+        && data.avgCost >= 0
+        && data.avgCost <= 1000000000
+        && isValidCurrency(data.currency)
+        && isValidAccountType(data.accountType)
+        && isValidOptionalMemo(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWatchlistItem(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'symbol',
+          'name',
+          'currency',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'symbol',
+          'name',
+          'assetType',
+          'currency',
+          'memo',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidSymbol(data.symbol)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && isValidOptionalAssetType(data)
+        && isValidCurrency(data.currency)
+        && isValidOptionalMemo(data)
+        && data.createdAt is timestamp;
+    }
+
+    match /holdings/{holdingId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidHolding(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isDocOwner()
+        && isValidHolding(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isDocOwner();
+    }
+
+    match /watchlist/{itemId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidWatchlistItem(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isDocOwner()
+        && isValidWatchlistItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

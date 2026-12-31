@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyA77r80_MSeI85AmB1sSgdInH2PTHQ58Lg",
+  "appId": "1:955634117692:web:061dc94a79cafd3912e739",
+  "authDomain": "zinc-shell-h3zd3.firebaseapp.com",
+  "messagingSenderId": "955634117692",
+  "projectId": "zinc-shell-h3zd3",
+  "projectNumber": "955634117692",
+  "storageBucket": "zinc-shell-h3zd3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "stockfolio-db"
+}

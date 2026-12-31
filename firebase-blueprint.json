@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "Holding": {
+      "title": "Portfolio Holding",
+      "description": "A stock, ETF, or Japanese mutual fund position held by a signed-in user in their personal portfolio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this holding.",
+          "maxLength": 128
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Ticker symbol or 8-char Japanese mutual fund association code (e.g., 7203.T, AAPL, 0331418A).",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9.^=-]{1,20}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Company, ETF, or mutual fund display name.",
+          "maxLength": 120
+        },
+        "assetType": {
+          "type": "string",
+          "description": "Optional asset class: stock (equity/ETF) or fund (Japanese mutual fund quoted per 10,000 units).",
+          "enum": ["stock", "fund"]
+        },
+        "shares": {
+          "type": "number",
+          "description": "Number of shares (for stocks/ETFs) or units in 口 (for Japanese mutual funds)."
+        },
+        "avgCost": {
+          "type": "number",
+          "description": "Average acquisition cost per share or per 10,000 units for mutual funds."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Trading currency code: JPY or USD.",
+          "enum": ["JPY", "USD"]
+        },
+        "accountType": {
+          "type": "string",
+          "description": "Japanese investment account classification.",
+          "enum": ["NISA", "iDeCo", "特定", "一般", "その他"]
+        },
+        "memo": {
+          "type": "string",
+          "description": "Optional user note about the position.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the holding was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the holding was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "symbol",
+        "name",
+        "shares",
+        "avgCost",
+        "currency",
+        "accountType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItem": {
+      "title": "Watchlist Security",
+      "description": "A stock, ETF, or mutual fund tracked by a signed-in user on their personal watchlist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this watchlist entry.",
+          "maxLength": 128
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Ticker symbol or 8-char mutual fund code (e.g., 6758.T, MSFT, 0331418A).",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9.^=-]{1,20}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Company, ETF, or mutual fund display name.",
+          "maxLength": 120
+        },
+        "assetType": {
+          "type": "string",
+          "description": "Optional asset class: stock or fund.",
+          "enum": ["stock", "fund"]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Trading currency code: JPY or USD.",
+          "enum": ["JPY", "USD"]
+        },
+        "memo": {
+          "type": "string",
+          "description": "Optional note such as target entry price or thesis.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when added to watchlist."
+        }
+      },
+      "required": ["ownerId", "symbol", "name", "currency", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/holdings/{holdingId}": {
+      "schema": "Holding",
+      "description": "Per-user stock and mutual fund holdings belonging strictly to ownerId."
+    },
+    "/watchlist/{itemId}": {
+      "schema": "WatchlistItem",
+      "description": "Per-user watched stocks and mutual funds belonging strictly to ownerId."
+    }
+  }
+}
